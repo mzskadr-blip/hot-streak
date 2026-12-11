@@ -320,6 +320,22 @@ var FIREBASE_CONFIG = {
 var db=null,roomRef=null,roomId=null,myId=null,S=null,localMode=false;
 try{if(FIREBASE_CONFIG.apiKey.indexOf('YOUR_')!==0){firebase.initializeApp(FIREBASE_CONFIG);db=firebase.database();}}catch(e){}
 if(!db)localMode=true;
+
+function toArr(x){if(Array.isArray(x))return x;if(x&&typeof x==='object')return Object.keys(x).sort(function(a,b){return a-b}).map(function(k){return x[k]});return[]}
+function normalize(v){
+ if(!v)return v;
+ v.players=toArr(v.players);v.sel=toArr(v.sel);v.publicCards=toArr(v.publicCards);
+ v.draftSeq=toArr(v.draftSeq);v.sideBets=toArr(v.sideBets);v.deckPool=v.deckPool?toArr(v.deckPool):null;
+ v.piles=v.piles||{};Object.keys(v.piles).forEach(function(k){v.piles[k]=toArr(v.piles[k])});
+ v.tickets=v.tickets||{};Object.keys(v.tickets).forEach(function(k){v.tickets[k]=toArr(v.tickets[k])});
+ v.hands=v.hands||{};Object.keys(v.hands).forEach(function(k){v.hands[k]=toArr(v.hands[k])});
+ v.inserted=v.inserted||{};Object.keys(v.inserted).forEach(function(k){v.inserted[k]=toArr(v.inserted[k])});
+ v.doubled=v.doubled||{};
+ if(v.race){v.race.ms=toArr(v.race.ms);v.race.deck=toArr(v.race.deck);
+   v.race.discard=toArr(v.race.discard);v.race.burn=toArr(v.race.burn);
+   v.race.log=toArr(v.race.log);v.race.flags=v.race.flags||{};}
+ if(v.settle){v.settle=toArr(v.settle);v.settle.forEach(function(r){r.lines=toArr(r.lines)});}
+ return v;}
 function save(){if(localMode){localStorage.setItem('hs_room_'+roomId,JSON.stringify(S));render();}
  else if(roomRef)roomRef.set(S);}
 function uid(){return 'p'+Math.random().toString(36).slice(2,9)}
@@ -347,7 +363,7 @@ function joinRoom(rid,name){
    myId=uid();v.players.push({id:myId,name:name,cpu:false,money:10});
    localStorage.setItem('hs_my',JSON.stringify({roomId:roomId,myId:myId}));
    roomRef.set(v);attach();});}
-function attach(){roomRef.on('value',function(snap){var v=snap.val();if(v){S=v;render();maybeCpu();}})}
+function attach(){roomRef.on('value',function(snap){var v=snap.val();if(v){S=normalize(v);render();maybeCpu();}})}
 function rejoin(){
  var raw=localStorage.getItem('hs_my');if(!raw)return false;
  var o=JSON.parse(raw);roomId=o.roomId;myId=o.myId;
