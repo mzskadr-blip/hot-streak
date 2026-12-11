@@ -92,6 +92,8 @@ button.rcard.sel{outline:4px solid #c62828;transform:translateY(-3px)}
 .rcard .rc-foot{font-family:'Luckiest Guy',cursive;font-size:10.5px;letter-spacing:1px;transform:rotate(180deg)}
 .rcard img{width:52px;height:52px;object-fit:contain;display:block;margin:0 auto}.rcard{display:flex;flex-direction:column;justify-content:space-between}
 .pubcols{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.pubcol{display:flex;flex-direction:column;gap:6px}.pubcol .rc-num{font-size:26px}.pubcol .rcard img{width:40px;height:40px}.pubcol .rc-nm{font-size:9.5px}.pubcol .rc-icon{font-size:14px}.pubhead{text-align:center;font-weight:900;font-size:11px}
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:50;display:flex;align-items:center;justify-content:center;padding:14px}.modal{background:#fffdf4;border:3px solid #222;border-radius:16px;padding:16px;max-width:640px;width:100%;max-height:88vh;overflow-y:auto;box-shadow:6px 6px 0 rgba(0,0,0,.4)}.modal h2{margin:0 0 10px;text-align:center}
+.alltickets .tickets{margin-bottom:4px}
 .side-topic{margin:18px 0 8px;background:#fff3cd;border:2px dashed #b26a00;border-radius:10px;
  padding:9px;font-weight:900;text-align:center}
 /* カード */
@@ -112,7 +114,7 @@ button.pcard.sel{background:#ffe082;outline:3px solid #c62828}
 <body>
 <div class="wrap">
 <h1>🔥 ホットストリーク 🔥</h1>
-<div class="sub">着ぐるみマスコットレースに賭ける、全3レースのギャンブル！（v9）</div>
+<div class="sub">着ぐるみマスコットレースに賭ける、全3レースのギャンブル！（v11）</div>
 <div class="err" id="err"></div>
 <div id="app"></div>
 </div>
@@ -399,6 +401,7 @@ function startGame(){
  S.sideDeck=sideBetDeck();S.raceNo=1;S.firstIdx=Math.floor(Math.random()*n);
  S.players.forEach(function(p){p.money=10});
  setupRace(true);save();}
+function publicOk(pub){for(var i=0;i<4;i++){var ok=pub.some(function(c){return c.m===i&&!(c.t==='recover'&&c.n===2)});if(!ok)return false;}return true;}
 function setupRace(first){
  var n=S.players.length,handSize=S.twoP?4:3,insertN=S.twoP?2:1;
  S.sideBet=S.sideDeck.shift();
@@ -406,17 +409,24 @@ function setupRace(first){
  // 券の山：各マスコット＋YES＋NO、上中下1枚ずつ
  S.piles={};for(var i=0;i<4;i++)S.piles['m'+i]=[0,1,2];
  S.piles.yes=[0,1,2];S.piles.no=[0,1,2];
+ var publicN=14-(S.twoP?4:n);
  if(first){
-   var pool=shuffle(fullDeck().filter(function(c){return !c.start}));
-   var publicN=14-(S.twoP?4:n);
-   S.publicCards=pool.splice(0,publicN);
-   S.players.forEach(function(p){S.hands[p.id]=pool.splice(0,handSize)});
+   for(var att=0;att<300;att++){
+     var pool=shuffle(fullDeck().filter(function(c){return !c.start}));
+     var pub=pool.splice(0,publicN);
+     if(publicOk(pub)||att===299){S.publicCards=pub;
+       S.players.forEach(function(p){S.hands[p.id]=pool.splice(0,handSize)});break;}
+   }
    S.deckPool=null;
  }else{
-   var pool2=shuffle(S.deckPool.slice());
-   S.players.forEach(function(p){var add=pool2.splice(0,insertN);
-     S.hands[p.id]=(S.hands[p.id]||[]).concat(add);});
-   S.publicCards=pool2.splice(0,14-(S.twoP?4:n));
+   var baseHands={};S.players.forEach(function(p){baseHands[p.id]=(S.hands[p.id]||[]).slice()});
+   for(var att2=0;att2<300;att2++){
+     var pool2=shuffle(S.deckPool.slice());
+     var adds={};S.players.forEach(function(p){adds[p.id]=pool2.splice(0,insertN)});
+     var pub2=pool2.splice(0,publicN);
+     if(publicOk(pub2)||att2===299){S.publicCards=pub2;
+       S.players.forEach(function(p){S.hands[p.id]=baseHands[p.id].concat(adds[p.id])});break;}
+   }
  }
  // ドラフト順
  var order=S.players.map(function(_,i){return S.players[(S.firstIdx+i)%n].id});
@@ -545,7 +555,7 @@ function maybeCpu(){
      if(c2)cpuDouble(c2.id);}
  },700);}
 /* ===== 描画 ===== */
-var selInsert=[],pendingPile=null;
+var selInsert=[],pendingPile=null,showSettle=false;
 function imgTag(m,fallen,cls){return '<img class="'+(cls||'')+'" src="'+IMAGES[m.id+(fallen?'-fall':'-run')]+'" alt="">'}
 function ticketHtml(t,opts){
  opts=opts||{};var tier=t.tier,mode=t.mode;
@@ -647,7 +657,7 @@ function trackHtml(){
    var pawns='';
    st.ms.forEach(function(m,i){if(m.lane===lane&&!m.done){
      var left=((Math.min(m.pos,13)+0.5)/14*100)+'%';
-     pawns+='<div class="pawn'+(m.dir<0?' rev':'')+'" style="left:'+left+'">'+imgTag(S.sel[i],m.fallen)+
+     pawns+='<div class="pawn'+(m.dir<0?' rev':'')+'" data-m="'+i+'" style="left:'+left+'">'+imgTag(S.sel[i],m.fallen)+
        '<div class="pl">'+esc(S.sel[i].name)+(m.fallen?' 🌀':'')+(m.dir<0?' 🔄':'')+'</div></div>';}});
    var lastC=st.discard[st.discard.length-1];var hot=lastC&&(lastC.m<0||st.ms[lastC.m].lane===lane);
    rows+='<div class="lane-row'+(hot?' hot':'')+'"><div class="cells">'+cells+pawns+'</div></div>';}
@@ -699,20 +709,19 @@ function render(){
      h+='<div class="card"><h2>🎫 ドラフト（'+(S.draftPos+1)+'／'+S.draftSeq.length+'）</h2>'+
        '<p class="center" style="font-size:17px;font-weight:900">'+esc(p.name)+' の番！</p>';
      if(pid===myId){
-       if(pendingPile){
-         var tier=S.piles[pendingPile][0];
-         h+='<p class="center">どっちの面で取る？</p><div class="tickets">'+
+       h+='<div class="tickets">'+['m0','m1','m2','m3','yes','no'].map(function(k){
+         if(!S.piles[k]||!S.piles[k].length)return '';
+         var pre=(k==='yes'&&(S.piles.yes.length||S.piles.no.length))?'<div class="side-topic">🎲 サイドベットのお題<br>'+esc(sideBetText(S.sideBet,S.sel))+'</div>':'';
+         return pre+'<button class="ticket" onclick="pendingPile=\''+k+'\';render()">'+
+           ticketHtml({pile:k,tier:S.piles[k][0],mode:'safe'})+'</button>';}).join('')+'</div>'+
+         '<p class="small center">山の一番上の券が表示されてるよ。タップしてね</p>';
+       if(pendingPile&&S.piles[pendingPile]&&S.piles[pendingPile].length){
+         var tier2=S.piles[pendingPile][0];
+         h+='<div class="modal-bg"><div class="modal"><h2>どっちの面で取る？</h2><div class="tickets">'+
            ['safe','risky'].map(function(mode){
              return '<button class="ticket" onclick="uiTake(\''+mode+'\')">'+
-               ticketHtml({pile:pendingPile,tier:tier,mode:mode})+'</button>';}).join('')+'</div>'+
-           '<button class="sub-btn" onclick="pendingPile=null;render()">やっぱり別の券</button>';
-       }else{
-         h+='<div class="tickets">'+['m0','m1','m2','m3','yes','no'].map(function(k){
-           if(!S.piles[k].length)return '';
-           var pre=(k==='yes'&&(S.piles.yes.length||S.piles.no.length))?'<div class="side-topic">🎲 サイドベットのお題<br>'+esc(sideBetText(S.sideBet,S.sel))+'</div>':'';
-           return pre+'<button class="ticket" onclick="pendingPile=\''+k+'\';render()">'+
-             ticketHtml({pile:k,tier:S.piles[k][0],mode:'safe'})+'</button>';}).join('')+'</div>'+
-           '<p class="small center">山の一番上の券が表示されてるよ。タップしてSafe／Riskyを選んでね</p>';
+               ticketHtml({pile:pendingPile,tier:tier2,mode:mode})+'</button>';}).join('')+'</div>'+
+           '<button class="sub-btn" onclick="pendingPile=null;render()">やっぱり別の券</button></div></div>';
        }
      }else h+='<p class="center">'+esc(p.name)+' が券を選んでるよ…</p>';
      h+='</div>';
@@ -741,6 +750,7 @@ function render(){
    h+=myHandHtml()+myTicketsHtml(myId);
    h+='<div class="card"><h2>👥 プレイヤー</h2>'+playerListHtml()+'</div>';
  }
+ if(S.phase==='draft'||S.phase==='insert'||S.phase==='double')h+=allTicketsHtml();
  else if(S.phase==='race'||S.phase==='settle'){
    h+='<div class="card"><h2>🏁 第'+S.raceNo+'レース</h2>'+trackHtml()+'</div>'+sideBetHtml();
    var st=S.race;
@@ -759,17 +769,25 @@ function render(){
    h+='<div class="card"><h2>📜 レースログ</h2><div class="log" id="log">'+
      st.log.map(esc).join('<br>')+'</div></div>';
    if(S.phase==='settle'){
-     h+='<div class="card"><h2>💰 精算（第'+S.raceNo+'レース）</h2>';
-     S.settle.forEach(function(r){
-       var p=S.players.find(function(x){return x.id===r.pid});
-       h+='<div class="result-row"><span><b>'+esc(p.name)+'</b><br><span class="small">'+
-         r.lines.map(function(l){return ticketName(l.t)+' '+(l.pay>=0?'+':'')+'$'+l.pay}).join(' ／ ')+
-         '</span></span><span>$'+r.before+' → <span class="money">$'+r.after+'</span></span></div>';});
+     h+='<div class="card center"><h2>🏁 レース結果が出たよ！</h2>'+
+       '<button class="gold" style="font-size:18px" onclick="showSettle=true;render()">💰 精算を見る</button>';
      if(isHost())h+='<button class="green" onclick="nextRace()">'+(S.raceNo>=3?'最終結果へ':'第'+(S.raceNo+1)+'レースへ')+'</button>';
      else h+='<p class="center">ホストの進行を待ってね…</p>';
      h+='</div>';
+     if(showSettle){
+       h+='<div class="modal-bg"><div class="modal"><h2>💰 精算（第'+S.raceNo+'レース）</h2>';
+       S.settle.forEach(function(r){
+         var p=S.players.find(function(x){return x.id===r.pid});
+         h+='<p style="margin:10px 0 4px;font-weight:900">'+esc(p.name)+'</p><div class="tickets">'+
+           r.lines.map(function(l,idx){
+             return '<div class="ticket mine" style="cursor:default;position:relative">'+
+              ticketHtml(l.t,{dbl:S.raceNo===3&&S.doubled[r.pid]===idx})+'</div>'+
+              '<div class="center" style="font-weight:900;font-size:17px">'+(l.pay>=0?'+':'')+'$'+l.pay+'</div>';}).join('')+'</div>'+
+           '<p class="center" style="font-weight:900">合計 $'+r.before+' → <span class="money">$'+r.after+'</span></p>';});
+       h+='<button class="green" onclick="showSettle=false;render()">閉じる</button></div></div>';
+     }
    }
-   h+=myTicketsHtml(myId);
+   h+=allTicketsHtml();
  }
  else if(S.phase==='final'){
    var sorted=S.players.slice().sort(function(a,b){return b.money-a.money});
@@ -780,9 +798,23 @@ function render(){
    if(isHost())h+='<button class="green" onclick="uiRematch()">もう一度遊ぶ</button>';
    h+='</div>';
  }
+ var oldPos={};document.querySelectorAll('.pawn').forEach(function(el){var r=el.getBoundingClientRect();oldPos[el.dataset.m]={x:r.left,y:r.top};});
  app.innerHTML=h;
+ document.querySelectorAll('.pawn').forEach(function(el){var o=oldPos[el.dataset.m];if(!o)return;
+   var r=el.getBoundingClientRect();var dx=o.x-r.left,dy=o.y-r.top;
+   if(dx||dy){el.style.transition='none';el.style.transform='translate('+dx+'px,'+dy+'px)';
+     requestAnimationFrame(function(){el.style.transition='transform .6s ease';el.style.transform='';});}});
  var log=document.getElementById('log');if(log)log.scrollTop=log.scrollHeight;
 }
+function allTicketsHtml(){
+ var any=S.players.some(function(p){return (S.tickets[p.id]||[]).length});
+ if(!any)return '';
+ return '<div class="card alltickets"><h2>🎫 みんなの券</h2>'+S.players.map(function(p){
+  var ts=S.tickets[p.id]||[];if(!ts.length)return '';
+  return '<p style="margin:8px 0 4px;font-weight:900">'+esc(p.name)+(p.id===myId?'（あなた）':'')+' <span class="money">$'+p.money+'</span></p>'+
+   '<div class="tickets">'+ts.map(function(t,idx){
+     return '<div class="ticket mine" style="cursor:default;position:relative">'+
+      ticketHtml(t,{dbl:S.raceNo===3&&S.doubled[p.id]===idx})+'</div>';}).join('')+'</div>';}).join('')+'</div>';}
 function ticketName(t){
  if(t.pile==='yes')return 'YES券';if(t.pile==='no')return 'NO券';
  return S.sel[+t.pile.slice(1)].name+'券';}
