@@ -39,6 +39,11 @@ button.gold{background:#f9a825;color:#222}
 .mascot .lane{font-size:11px;color:#fff;border-radius:99px;padding:1px 8px;display:inline-block;font-weight:800}
 /* コース */
 .track{background:linear-gradient(180deg,#57a83e,#3c7d2a);border:3px solid #222;border-radius:14px;padding:8px 6px;overflow:hidden}
+.lane-row.hot{background:rgba(255,213,79,.35);box-shadow:inset 0 0 0 3px #ffd54f}
+.nowcard{display:flex;justify-content:center;margin:8px 0}.nowcard .rcard{width:170px;animation:flipin .45s ease}
+@keyframes flipin{from{transform:rotateY(90deg) scale(.8);opacity:0}to{transform:none;opacity:1}}
+.hist{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:8px;opacity:.85}
+.hist .rc-num{font-size:22px}.hist .rcard img{width:34px}.hist .rc-nm{font-size:9px}.hist .rc-icon{font-size:13px}
 .lane-row{display:flex;align-items:stretch;border-bottom:2px dashed rgba(255,255,255,.5);min-height:64px}
 .lane-row:last-child{border-bottom:none}
 .cells{flex:1;display:grid;grid-template-columns:repeat(14,1fr);position:relative}
@@ -106,7 +111,7 @@ button.pcard.sel{background:#ffe082;outline:3px solid #c62828}
 <body>
 <div class="wrap">
 <h1>🔥 ホットストリーク 🔥</h1>
-<div class="sub">着ぐるみマスコットレースに賭ける、全3レースのギャンブル！（v5）</div>
+<div class="sub">着ぐるみマスコットレースに賭ける、全3レースのギャンブル！（v6）</div>
 <div class="err" id="err"></div>
 <div id="app"></div>
 </div>
@@ -598,7 +603,7 @@ function cardHtml(c,opts){
  var big=(c.t==='star')?'⭐':(c.t==='fall')?'🌀':(c.t==='turn')?'🔄':c.n;
  var jp=cardLabel(c,S.sel).split('：')[1];
  var bg,ink,icon,nm,img='';
- if(c.m<0){bg='linear-gradient(180deg,#81c784,#2e7d32)';ink='#fff';icon='🟢';nm='みんな';}
+ if(c.m<0){bg='repeating-linear-gradient(45deg,#2e7d32 0 14px,#43a047 14px 28px)';ink='#fff';icon='🏁💨';nm='';}
  else{var m=S.sel[c.m];bg=m.bg;ink=m.ink;icon=m.icon;nm=m.name;img=imgTag(m,c.t==='fall');}
  var inner='<div class="rc-en">'+en+'</div><div class="rc-num">'+big+'</div>'+img+
    '<div class="rc-icon">'+icon+'</div><div class="rc-nm">'+esc(nm)+'<br>'+esc(jp)+'</div>'+
@@ -638,7 +643,8 @@ function trackHtml(){
      var left=((Math.min(m.pos,13)+0.5)/14*100)+'%';
      pawns+='<div class="pawn'+(m.dir<0?' rev':'')+'" style="left:'+left+'">'+imgTag(S.sel[i],m.fallen)+
        '<div class="pl">'+esc(S.sel[i].name)+(m.fallen?' 🌀':'')+(m.dir<0?' 🔄':'')+'</div></div>';}});
-   rows+='<div class="lane-row"><div class="cells">'+cells+pawns+'</div></div>';}
+   var lastC=st.discard[st.discard.length-1];var hot=lastC&&(lastC.m<0||st.ms[lastC.m].lane===lane);
+   rows+='<div class="lane-row'+(hot?' hot':'')+'"><div class="cells">'+cells+pawns+'</div></div>';}
  var pod=[1,2,3,4].map(function(place){
    var idx=st.ms.findIndex(function(m){return m.done&&m.place===place});
    if(idx<0)return '<span class="pod">'+place+'着 ？</span>';
@@ -721,7 +727,12 @@ function render(){
    h+='<div class="card"><h2>🏁 第'+S.raceNo+'レース</h2>'+trackHtml()+'</div>'+sideBetHtml();
    var st=S.race;
    if(S.phase==='race'){
-     h+='<div class="card center"><div class="small">残りデッキ '+st.deck.length+'枚'+
+     var lastC2=st.discard[st.discard.length-1];
+     h+='<div class="card center">';
+     if(lastC2){h+='<div class="small">🃏 めくったカード</div><div class="nowcard">'+cardHtml(lastC2)+'</div>';
+       var hist=st.discard.slice(-7,-1).reverse();
+       if(hist.length)h+='<div class="small">前のカード</div><div class="hist">'+hist.map(function(c){return cardHtml(c)}).join('')+'</div>';}
+     h+='<div class="small">残りデッキ '+st.deck.length+'枚'+
        (st.fold?' ／ 折りたたみ '+st.fold+'回':'')+'</div>';
      if(isHost())h+='<button onclick="flipCard()" style="font-size:18px">🃏 次のカードをめくる</button>';
      else h+='<p>ホストがめくるのを待ってね…</p>';
