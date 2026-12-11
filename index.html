@@ -112,7 +112,7 @@ button.pcard.sel{background:#ffe082;outline:3px solid #c62828}
 <body>
 <div class="wrap">
 <h1>🔥 ホットストリーク 🔥</h1>
-<div class="sub">着ぐるみマスコットレースに賭ける、全3レースのギャンブル！（v8）</div>
+<div class="sub">着ぐるみマスコットレースに賭ける、全3レースのギャンブル！（v9）</div>
 <div class="err" id="err"></div>
 <div id="app"></div>
 </div>
@@ -377,7 +377,7 @@ function joinRoom(rid,name){
    if(S.phase!=='lobby'){err('すでに始まっています');return;}
    S.players.push({id:myId,name:name,cpu:false,money:10});
    localStorage.setItem('hs_my',JSON.stringify({roomId:roomId,myId:myId}));save();return;}
- roomRef=db.ref('rooms/'+rid);
+ roomRef=db.ref('baroRooms/hs'+rid);
  roomRef.once('value').then(function(snap){var v=snap.val();
    if(!v){err('部屋が見つかりません');return;}
    if(v.phase!=='lobby'){err('すでに始まっています');return;}
@@ -657,6 +657,18 @@ function trackHtml(){
    return '<span class="pod">'+place+'着 '+imgTag(S.sel[idx],!!st.ms[idx].dq)+' '+esc(S.sel[idx].name)+
      (st.ms[idx].dq?'（'+st.ms[idx].dq+'DQ）':'')+'</span>';}).join('');
  return '<div class="track">'+rows+'</div><div class="podium">'+pod+'</div>';}
+
+function uiLeave(){
+ if(!confirm('部屋から退出する？'))return;
+ var wasHost=S.hostId===myId;
+ if(S.phase==='lobby'){S.players=S.players.filter(function(p){return p.id!==myId});}
+ if(wasHost){var nxt=S.players.find(function(p){return !p.cpu&&p.id!==myId});
+   if(nxt)S.hostId=nxt.id;}
+ if(S.players.length)save();
+ else if(roomRef)roomRef.remove();
+ if(roomRef)roomRef.off();
+ localStorage.removeItem('hs_my');
+ S=null;roomRef=null;pendingPile=null;selInsert=[];render();}
 function render(){
  var app=document.getElementById('app');
  if(!S){
@@ -669,7 +681,7 @@ function render(){
     (localMode?'<p class="small">※現在ローカルモード（この端末のみ・CPUと遊べます）</p>':'')+
     '<p class="small">全3レース。券をドラフトして、手札を1枚仕込んで、着ぐるみマスコットのレースを見守ろう！</p></div>';
    return;}
- var h='';
+ var h='<div style="text-align:right;margin-bottom:8px"><button class="sub-btn" style="width:auto;padding:6px 14px" onclick="uiLeave()">🚪 退出</button></div>';
  if(S.phase==='lobby'){
    h+='<div class="card"><h2>ロビー（部屋番号 '+roomId+'）</h2>'+playerListHtml();
    if(isHost()){
