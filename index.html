@@ -116,7 +116,7 @@ button.pcard.sel{background:#ffe082;outline:3px solid #c62828}
 <body>
 <div class="wrap">
 <h1>🔥 ホットストリーク 🔥</h1>
-<div class="sub">着ぐるみマスコットレースに賭ける、全3レースのギャンブル！（v12）</div>
+<div class="sub">着ぐるみマスコットレースに賭ける、全3レースのギャンブル！（v13）</div>
 <div class="err" id="err"></div>
 <div id="app"></div>
 </div>
@@ -153,7 +153,7 @@ function fullDeck(){var d=[];for(var i=0;i<4;i++)d=d.concat(mascotCards(i));retu
 function cardLabel(c,sel){
  var who=c.m<0?'みんな':sel[c.m].name;
  var eff={move:(c.n>0?c.n+'進む':c.n+'（後退）'),star:'★まで進む',fall:'転倒！',turn:'逆向き！',
-  swerve:c.n+'進んでスワーブ',recover:'回復して'+c.n+'進む',gmove:'全員'+(c.n>0?c.n+'進む':c.n+'（後退）'),
+  swerve:c.n+'進んで'+(c.m<=1?'右':'左')+'へスワーブ',recover:'回復して'+c.n+'進む',gmove:'全員'+(c.n>0?c.n+'進む':c.n+'（後退）'),
   grecover:'全員回復して'+c.n+'進む'}[c.t];
  return who+'：'+eff;}
 /* サイドベット12枚。bottomは選出マスコット番号 */
@@ -264,7 +264,7 @@ function applyCard(st,c){
     var fromLane=m.lane,fromPos=m.pos;
     var r=stepMove(st,i,moveAmount(m,c.n),false);
     if(r==='ok'){
-      var laneDelta=(fromLane<=1?1:-1)*m.dir; // 上2枠は下へ、下2枠は上へ。逆向きで反転
+      var laneDelta=(i<=1?1:-1)*m.dir; // スタート枠で固定：1・2枠は右(下)へ、3・4枠は左(上)へ。逆向きで反転
       var toLane=fromLane+laneDelta;
       var path=[];var lo=Math.min(fromPos,m.pos),hi=Math.max(fromPos,m.pos);
       alive(st).forEach(function(j){if(j!==i&&st.ms[j].lane===fromLane&&st.ms[j].pos>=lo&&st.ms[j].pos<=hi)path.push(j);});
