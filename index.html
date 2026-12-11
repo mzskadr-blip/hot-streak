@@ -34,7 +34,7 @@ button.gold{background:#f9a825;color:#222}
 /* マスコット */
 .mascots{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .mascot{border:2px solid #222;border-radius:12px;padding:6px 4px;text-align:center;background:#fff}
-.mascot img{width:100%;border-radius:8px;display:block}
+.mascot img{width:100%;height:96px;object-fit:contain;display:block}.mascot .nm{min-height:34px}
 .mascot .nm{font-weight:900;font-size:13px;margin-top:4px;line-height:1.25}
 .mascot .lane{font-size:11px;color:#fff;border-radius:99px;padding:1px 8px;display:inline-block;font-weight:800}
 /* コース */
@@ -90,7 +90,8 @@ button.rcard.sel{outline:4px solid #c62828;transform:translateY(-3px)}
 .rcard .rc-icon{font-size:19px;line-height:1.2}
 .rcard .rc-nm{font-size:11px;line-height:1.35}
 .rcard .rc-foot{font-family:'Luckiest Guy',cursive;font-size:10.5px;letter-spacing:1px;transform:rotate(180deg)}
-.rcard img{width:52px;display:block;margin:0 auto}
+.rcard img{width:52px;height:52px;object-fit:contain;display:block;margin:0 auto}.rcard{display:flex;flex-direction:column;justify-content:space-between}
+.pubcols{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.pubcol{display:flex;flex-direction:column;gap:6px}.pubcol .rc-num{font-size:26px}.pubcol .rcard img{width:40px;height:40px}.pubcol .rc-nm{font-size:9.5px}.pubcol .rc-icon{font-size:14px}.pubhead{text-align:center;font-weight:900;font-size:11px}
 .side-topic{margin:18px 0 8px;background:#fff3cd;border:2px dashed #b26a00;border-radius:10px;
  padding:9px;font-weight:900;text-align:center}
 /* カード */
@@ -105,13 +106,13 @@ button.pcard.sel{background:#ffe082;outline:3px solid #c62828}
 .money{font-weight:900;color:#2e7d32}
 .result-row{display:flex;justify-content:space-between;padding:8px 6px;border-bottom:1px solid #eee;font-size:15px}
 .life{font-size:13px;color:#6a1b9a;font-weight:700}
-@media(max-width:560px){.mascots{grid-template-columns:repeat(2,1fr)}.pawn,.pawn img{width:44px}.lane-row{min-height:54px}h1{font-size:24px}}
+@media(max-width:560px){.mascot img{height:72px}.mascot .nm{font-size:11px}.pawn,.pawn img{width:44px}.lane-row{min-height:54px}h1{font-size:24px}}
 </style>
 </head>
 <body>
 <div class="wrap">
 <h1>🔥 ホットストリーク 🔥</h1>
-<div class="sub">着ぐるみマスコットレースに賭ける、全3レースのギャンブル！（v6）</div>
+<div class="sub">着ぐるみマスコットレースに賭ける、全3レースのギャンブル！（v7）</div>
 <div class="err" id="err"></div>
 <div id="app"></div>
 </div>
@@ -617,11 +618,16 @@ function myHandHtml(){
   hand.map(function(c){return cardHtml(c)}).join('')+'</div></div>';}
 function publicCardsHtml(){
  if(!S.publicCards)return '';
- var starts=S.sel.map(function(m,i){return cardHtml({m:i,t:'recover',n:2,start:1})}).join('');
- return '<div class="card"><h2>👀 公開カード（'+S.publicCards.length+'枚）＋スタートカード4枚</h2>'+
-  '<div class="rcards">'+S.publicCards.map(function(c){return cardHtml(c)}).join('')+'</div>'+
-  '<p class="small center" style="margin:10px 0 6px">🏁 スタートカード（必ずデッキに入ってるよ）</p>'+
-  '<div class="rcards" style="grid-template-columns:repeat(4,1fr)">'+starts+'</div></div>';}
+ var cols=S.sel.map(function(m,i){
+   var cs=S.publicCards.filter(function(c){return c.m===i});
+   return '<div class="pubcol"><div class="pubhead">'+m.icon+' '+(i+1)+'枠</div>'+
+    cardHtml({m:i,t:'recover',n:2,start:1})+
+    cs.map(function(c){return cardHtml(c)}).join('')+'</div>';});
+ var greens=S.publicCards.filter(function(c){return c.m<0});
+ cols.push('<div class="pubcol"><div class="pubhead">🟢 緑</div>'+
+   greens.map(function(c){return cardHtml(c)}).join('')+'</div>');
+ return '<div class="card"><h2>👀 公開カード（'+S.publicCards.length+'枚）＋スタートカード4枚（各列の一番上）</h2>'+
+  '<div class="pubcols">'+cols.join('')+'</div></div>';}
 function sideBetHtml(){
  return '<div class="banner">🎲 サイドベット：'+esc(sideBetText(S.sideBet,S.sel))+'</div>';}
 function myTicketsHtml(pid){
@@ -689,9 +695,9 @@ function render(){
                ticketHtml({pile:pendingPile,tier:tier,mode:mode})+'</button>';}).join('')+'</div>'+
            '<button class="sub-btn" onclick="pendingPile=null;render()">やっぱり別の券</button>';
        }else{
-         h+='<div class="tickets">'+Object.keys(S.piles).map(function(k){
+         h+='<div class="tickets">'+['m0','m1','m2','m3','yes','no'].map(function(k){
            if(!S.piles[k].length)return '';
-           var pre=(k==='yes')?'<div class="side-topic">🎲 サイドベットのお題<br>'+esc(sideBetText(S.sideBet,S.sel))+'</div>':'';
+           var pre=(k==='yes'&&(S.piles.yes.length||S.piles.no.length))?'<div class="side-topic">🎲 サイドベットのお題<br>'+esc(sideBetText(S.sideBet,S.sel))+'</div>':'';
            return pre+'<button class="ticket" onclick="pendingPile=\''+k+'\';render()">'+
              ticketHtml({pile:k,tier:S.piles[k][0],mode:'safe'})+'</button>';}).join('')+'</div>'+
            '<p class="small center">山の一番上の券が表示されてるよ。タップしてSafe／Riskyを選んでね</p>';
