@@ -92,7 +92,7 @@ button.pcard.sel{background:#ffe082;outline:3px solid #c62828}
 <body>
 <div class="wrap">
 <h1>🔥 ホットストリーク 🔥</h1>
-<div class="sub">着ぐるみマスコットレースに賭ける、全3レースのギャンブル！</div>
+<div class="sub">着ぐるみマスコットレースに賭ける、全3レースのギャンブル！（v3）</div>
 <div class="err" id="err"></div>
 <div id="app"></div>
 </div>
@@ -729,7 +729,7 @@ function uiJoin(){var n=document.getElementById('nm').value.trim()||'ゲスト';
 var CPU_NAMES=['CPUあか','CPUあお','CPUきいろ','CPUみどり','CPUむらさき','CPUぴんく','CPUくろ'];
 function uiAddCpu(){if(S.players.length>=8)return;
  var used=S.players.filter(function(p){return p.cpu}).length;
- S.players.push({id:uid(),name:CPU_NAMES[used%CPU_NAMES.length],cpu:true,money:10});save();}
+ S.players.push({id:uid(),name:CPU_NAMES[used%CPU_NAMES.length],cpu:true,money:10});render();save();}
 function uiRemoveCpu(){for(var i=S.players.length-1;i>=0;i--)if(S.players[i].cpu){S.players.splice(i,1);break;}save();}
 function uiTake(mode){var k=pendingPile;pendingPile=null;takeTicket(myId,k,mode);}
 function uiSelInsert(i){var need=S.twoP?2:1;var at=selInsert.indexOf(i);
