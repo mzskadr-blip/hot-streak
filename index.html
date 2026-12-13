@@ -742,6 +742,7 @@ function render(){
              ticketHtml({pile:pendingPile,tier:tier2,mode:mode})+'</button>';}).join('')+'</div>'+
          '<button class="sub-btn" onclick="pendingPile=null;render()">やっぱり別の券</button></div></div>';
      }
+   }
    if(S.phase==='insert'){
      var need=S.twoP?2:1;var done=S.inserted[myId];
      h+='<div class="card"><h2>🃏 手札から'+need+'枚、レースデッキに仕込もう</h2>';
