@@ -116,7 +116,7 @@ button.pcard.sel{background:#ffe082;outline:3px solid #c62828}
 <body>
 <div class="wrap">
 <h1>🔥 ホットストリーク 🔥</h1>
-<div class="sub">着ぐるみマスコットレースに賭ける、全3レースのギャンブル！（v13）</div>
+<div class="sub">着ぐるみマスコットレースに賭ける、全3レースのギャンブル！（v15）</div>
 <div class="err" id="err"></div>
 <div id="app"></div>
 </div>
@@ -405,8 +405,10 @@ function startGame(){
  setupRace(true);save();}
 function publicOk(pub){for(var i=0;i<4;i++){var ok=pub.some(function(c){return c.m===i&&!(c.t==='recover'&&c.n===2)});if(!ok)return false;}return true;}
 function setupRace(first){
+ if(!first)S.sel=shuffle(MASCOTS).slice(0,4); // レースごとに再選出
  var n=S.players.length,handSize=S.twoP?4:3,insertN=S.twoP?2:1;
  S.sideBet=S.sideDeck.shift();
+ var prevHands=S.hands||{};
  S.tickets={};S.hands={};S.inserted={};S.doubled={};
  // 券の山：各マスコット＋YES＋NO、上中下1枚ずつ
  S.piles={};for(var i=0;i<4;i++)S.piles['m'+i]=[0,1,2];
@@ -421,7 +423,7 @@ function setupRace(first){
    }
    S.deckPool=null;
  }else{
-   var baseHands={};S.players.forEach(function(p){baseHands[p.id]=(S.hands[p.id]||[]).slice()});
+   var baseHands={};S.players.forEach(function(p){baseHands[p.id]=(prevHands[p.id]||[]).slice()});
    for(var att2=0;att2<300;att2++){
      var pool2=shuffle(S.deckPool.slice());
      var adds={};S.players.forEach(function(p){adds[p.id]=pool2.splice(0,insertN)});
@@ -717,26 +719,29 @@ function render(){
    h+='<div class="card"><h2>🏁 第'+S.raceNo+'レース</h2>'+mascotsHtml()+'</div>'+sideBetHtml()+publicCardsHtml();
    if(S.phase==='draft'){
      var pid=currentDrafter();var p=S.players.find(function(x){return x.id===pid});
-     h+='<div class="card"><h2>🎫 ドラフト（'+(S.draftPos+1)+'／'+S.draftSeq.length+'）</h2>'+
-       '<p class="center" style="font-size:17px;font-weight:900">'+esc(p.name)+' の番！</p>';
-     if(pid===myId){
-       h+='<div class="tickets">'+['m0','m1','m2','m3','yes','no'].map(function(k){
+     var pilesHtml=function(clickable){return '<div class="tickets">'+['m0','m1','m2','m3','yes','no'].map(function(k){
          if(!S.piles[k]||!S.piles[k].length)return '';
          var pre=(k==='yes'&&(S.piles.yes.length||S.piles.no.length))?'<div class="side-topic">🎲 サイドベットのお題<br>'+esc(sideBetText(S.sideBet,S.sel))+'</div>':'';
-         return pre+'<button class="ticket" onclick="pendingPile=\''+k+'\';render()">'+
-           ticketHtml({pile:k,tier:S.piles[k][0],mode:'safe'})+'</button>';}).join('')+'</div>'+
-         '<p class="small center">山の一番上の券が表示されてるよ。タップしてね</p>';
-       if(pendingPile&&S.piles[pendingPile]&&S.piles[pendingPile].length){
-         var tier2=S.piles[pendingPile][0];
-         h+='<div class="modal-bg"><div class="modal"><h2>どっちの面で取る？</h2><div class="tickets">'+
-           ['safe','risky'].map(function(mode){
-             return '<button class="ticket" onclick="uiTake(\''+mode+'\')">'+
-               ticketHtml({pile:pendingPile,tier:tier2,mode:mode})+'</button>';}).join('')+'</div>'+
-           '<button class="sub-btn" onclick="pendingPile=null;render()">やっぱり別の券</button></div></div>';
-       }
-     }else h+='<p class="center">'+esc(p.name)+' が券を選んでるよ…</p>';
-     h+='</div>';
-   }
+         if(clickable)return pre+'<button class="ticket" onclick="pendingPile=\''+k+'\';render()">'+
+           ticketHtml({pile:k,tier:S.piles[k][0],mode:'safe'})+'</button>';
+         return pre+'<div class="ticket mine" style="cursor:default;position:relative">'+
+           ticketHtml({pile:k,tier:S.piles[k][0],mode:'safe'})+'</div>';}).join('')+'</div>';};
+     h+='<div class="card"><h2>🎫 ドラフト（'+(S.draftPos+1)+'／'+S.draftSeq.length+'）</h2>'+
+       '<p class="center" style="font-size:17px;font-weight:900">'+esc(p.name)+' の番！</p>'+
+       pilesHtml(false)+
+       '<p class="small center">山の一番上の券が表示されてるよ</p></div>';
+     if(pid===myId&&!pendingPile){
+       h+='<div class="modal-bg"><div class="modal"><h2>🎫 あなたの番！券を選んでね</h2>'+
+         pilesHtml(true)+'</div></div>';
+     }
+     if(pid===myId&&pendingPile&&S.piles[pendingPile]&&S.piles[pendingPile].length){
+       var tier2=S.piles[pendingPile][0];
+       h+='<div class="modal-bg"><div class="modal"><h2>どっちの面で取る？</h2><div class="tickets">'+
+         ['safe','risky'].map(function(mode){
+           return '<button class="ticket" onclick="uiTake(\''+mode+'\')">'+
+             ticketHtml({pile:pendingPile,tier:tier2,mode:mode})+'</button>';}).join('')+'</div>'+
+         '<button class="sub-btn" onclick="pendingPile=null;render()">やっぱり別の券</button></div></div>';
+     }
    if(S.phase==='insert'){
      var need=S.twoP?2:1;var done=S.inserted[myId];
      h+='<div class="card"><h2>🃏 手札から'+need+'枚、レースデッキに仕込もう</h2>';
@@ -753,9 +758,11 @@ function render(){
    if(S.phase==='double'){
      h+='<div class="card"><h2>🔥 第3レース！券を1枚、2倍にしよう</h2>';
      if(S.doubled[myId]!=null)h+='<p class="center">指定完了！みんなを待ってね…</p>';
-     else h+='<div class="tickets">'+(S.tickets[myId]||[]).map(function(t,idx){
-       return '<button class="ticket" onclick="setDouble(myId,'+idx+')">'+ticketHtml(t)+'</button>';}).join('')+'</div>'+
-       '<p class="small center">外れたときのマイナスも2倍だよ</p>';
+     else h+='<p class="center">ポップアップで選んでね</p>'+
+       '<div class="modal-bg"><div class="modal"><h2>🔥 どれを2倍にする？</h2><div class="tickets">'+
+       (S.tickets[myId]||[]).map(function(t,idx){
+         return '<button class="ticket" onclick="setDouble(myId,'+idx+')">'+ticketHtml(t)+'</button>';}).join('')+'</div>'+
+       '<p class="small center">外れたときのマイナスも2倍だよ</p></div></div>';
      h+='</div>';
    }
    h+=myHandHtml()+myTicketsHtml(myId);
