@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ホットストリーク オンライン</title>
-<link href="https://fonts.googleapis.com/css2?family=Rye&family=Luckiest+Guy&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Rye&family=Luckiest+Guy&display=swap" rel="stylesheet">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <style>
@@ -117,15 +117,15 @@ button.pcard.sel{background:#ffe082;outline:3px solid #c62828}
 .cutin{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:99}
 .cutin-in{background:linear-gradient(90deg,transparent,#111 18%,#111 82%,transparent);color:#fff;text-align:center;padding:14px 70px;animation:cutin .35s ease-out}
 .cutin-in img{height:120px;filter:drop-shadow(0 4px 4px rgba(0,0,0,.5))}
-.cutin-txt{font-family:'Luckiest Guy',cursive;font-size:34px;color:#ffd54f;text-shadow:2px 2px 0 #c62828}
-.cutin-sub{font-weight:900;font-size:16px}
+.cutin-txt{font-family:'Dela Gothic One',sans-serif;font-size:30px;line-height:1.25;color:#ffd54f;text-shadow:2px 2px 0 #c62828;white-space:nowrap}
+.cutin-sub{font-family:'Luckiest Guy','Dela Gothic One',sans-serif;font-size:18px;letter-spacing:1px;white-space:nowrap}
 @keyframes cutin{from{transform:translateX(-60px) scale(.9);opacity:0}to{transform:none;opacity:1}}
 </style>
 </head>
 <body>
 <div class="wrap">
 <h1>🔥 ホットストリーク 🔥</h1>
-<div class="sub">着ぐるみマスコットレースに賭ける、全3レースのギャンブル！（v23）</div>
+<div class="sub">着ぐるみマスコットレースに賭ける、全3レースのギャンブル！（v24）</div>
 <div class="err" id="err"></div>
 <div id="app"></div>
 </div>
@@ -575,7 +575,7 @@ var prevDone={},cutinQ=[],cutinBusy=false,prevLane={};
 function showCutin(){
  if(cutinBusy||!cutinQ.length)return;cutinBusy=true;
  var c=cutinQ.shift();var d=document.createElement('div');d.className='cutin';
- d.innerHTML='<div class="cutin-in"><img src="'+IMAGES[c.img]+'"><div class="cutin-txt">'+c.txt+'</div>'+(c.sub?'<div class="cutin-sub">'+c.sub+'</div>':'')+'</div>';
+ d.innerHTML='<div class="cutin-in"><img src="'+IMAGES[c.img]+'"><div class="cutin-txt" style="font-size:'+Math.min(30,Math.floor(330/Math.max.apply(null,c.txt.split('<br>').map(function(x){return x.length}))))+'px">'+c.txt+'</div>'+(c.sub?'<div class="cutin-sub">'+c.sub+'</div>':'')+'</div>';
  document.body.appendChild(d);
  setTimeout(function(){d.remove();cutinBusy=false;showCutin();},1900);}
 function imgTag(m,fallen,cls){return '<img class="'+(cls||'')+'" src="'+IMAGES[m.id+(fallen?'-fall':'-run')]+'" alt="">'}
@@ -855,8 +855,8 @@ function render(){
      var key=S.raceNo+'-'+i;
      if(m.done&&!prevDone[key]){
        prevDone[key]=1;
-       if(m.dq)cutinQ.push({img:S.sel[i].id+'-fall',txt:esc(S.sel[i].name)+' 脱落！',sub:'（'+esc(m.dq)+'）'});
-       else if(m.pos>=13)cutinQ.push({img:S.sel[i].id+'-run',txt:esc(S.sel[i].name)+' ゴール！',sub:m.place+'着'});
+       if(m.dq)cutinQ.push({img:S.sel[i].id+'-fall',txt:esc(S.sel[i].name)+'<br>脱落！',sub:'（'+esc(m.dq)+'） '+({気絶:'KNOCKOUT!',コースアウト:'COURSE OUT!',折りたたみ:'FOLDED!'}[m.dq]||'DQ!')});
+       else if(m.pos>=13)cutinQ.push({img:S.sel[i].id+'-run',txt:esc(S.sel[i].name)+'<br>ゴール！',sub:m.place+'着 '+['FIRST!','SECOND!','THIRD!','FOURTH!'][m.place-1]});
      }});showCutin();}
  document.querySelectorAll('.pawn').forEach(function(el){var o=oldPos[el.dataset.m];if(!o)return;
    var r=el.getBoundingClientRect();var dx=o.x-r.left,dy=(oldLane[el.dataset.m]!==prevLane[el.dataset.m])?o.y-r.top:0;
