@@ -125,7 +125,7 @@ button.pcard.sel{background:#ffe082;outline:3px solid #c62828}
 <body>
 <div class="wrap">
 <h1>🔥 ホットストリーク 🔥</h1>
-<div class="sub">着ぐるみマスコットレースに賭ける、全3レースのギャンブル！（v22）</div>
+<div class="sub">着ぐるみマスコットレースに賭ける、全3レースのギャンブル！（v23）</div>
 <div class="err" id="err"></div>
 <div id="app"></div>
 </div>
@@ -861,9 +861,9 @@ function render(){
  document.querySelectorAll('.pawn').forEach(function(el){var o=oldPos[el.dataset.m];if(!o)return;
    var r=el.getBoundingClientRect();var dx=o.x-r.left,dy=(oldLane[el.dataset.m]!==prevLane[el.dataset.m])?o.y-r.top:0;
    if(dx||dy){el.animate([
-     {transform:'translate('+dx+'px,'+dy+'px)'},
-     {transform:'translate(0px,'+dy+'px)',offset:0.62},
-     {transform:'translate(0px,0px)'}],
+     {transform:'translate(calc(-50% + '+dx+'px),calc(-50% + '+dy+'px))'},
+     {transform:'translate(-50%,calc(-50% + '+dy+'px))',offset:0.62},
+     {transform:'translate(-50%,-50%)'}],
      {duration:680,easing:'ease-in-out'});}});
  var log=document.getElementById('log');if(log)log.scrollTop=log.scrollHeight;
  initDrag();
