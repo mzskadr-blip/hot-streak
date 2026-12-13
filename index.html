@@ -124,7 +124,7 @@ button.pcard.sel{background:#ffe082;outline:3px solid #c62828}
 <body>
 <div class="wrap">
 <h1>🔥 ホットストリーク 🔥</h1>
-<div class="sub">着ぐるみマスコットレースに賭ける、全3レースのギャンブル！（v20）</div>
+<div class="sub">着ぐるみマスコットレースに賭ける、全3レースのギャンブル！（v21）</div>
 <div class="err" id="err"></div>
 <div id="app"></div>
 </div>
@@ -570,7 +570,7 @@ function maybeCpu(){
  },700);}
 /* ===== 描画 ===== */
 var selInsert=[],pendingPile=null,showSettle=false,showResult=false;
-var prevDone={},cutinQ=[],cutinBusy=false;
+var prevDone={},cutinQ=[],cutinBusy=false,prevLane={};
 function showCutin(){
  if(cutinBusy||!cutinQ.length)return;cutinBusy=true;
  var c=cutinQ.shift();var d=document.createElement('div');d.className='cutin';
@@ -640,7 +640,7 @@ function cardHtml(c,opts){
  if(c.m<0){bg='repeating-linear-gradient(45deg,#2e7d32 0 14px,#43a047 14px 28px)';ink='#fff';icon='🏁💨';nm='';}
  else{var m=S.sel[c.m];bg=m.bg;ink=m.ink;icon=m.icon;nm=m.name;img=imgTag(m,c.t==='fall');}
  var inner='<div class="rc-en">'+en+'</div><div class="rc-num">'+big+'</div>'+img+
-   '<div class="rc-icon">'+icon+'</div><div class="rc-nm">'+esc(nm)+'<br>'+esc(jp)+'</div>'+
+   (c.m<0?'<div class="rc-icon">'+icon+'</div>':'')+'<div class="rc-nm">'+esc(nm)+'<br>'+esc(jp)+'</div>'+
    '<div class="rc-foot">'+en+'</div>';
  var style='background:'+bg+';color:'+ink;
  if(opts.onclick)return '<button class="rcard'+(opts.sel?' sel':'')+'" style="'+style+'" onclick="'+opts.onclick+'">'+inner+'</button>';
@@ -793,6 +793,7 @@ function render(){
  if(S.phase==='draft'||S.phase==='insert'||S.phase==='double')h+=allTicketsHtml();
  else if(S.phase==='race'||S.phase==='settle'){
    h+='<div class="card"><h2>🏁 第'+S.raceNo+'レース</h2>'+trackHtml()+'</div>'+sideBetHtml();
+   if(S.phase==='race'&&isHost())h+='<button onclick="flipCard()" style="font-size:19px;margin-bottom:12px">🃏 次のカードをめくる（残り'+S.race.deck.length+'枚）</button>';
    var st=S.race;
    if(S.phase==='race'){
      var lastC2=st.discard[st.discard.length-1];
@@ -804,7 +805,6 @@ function render(){
        (st.fold?' ／ 折りたたみ '+st.fold+'回':'')+'</div>';
      if(!isHost())h+='<p>ホストがめくるのを待ってね…</p>';
      h+='</div>';
-     if(isHost())h+='<button onclick="flipCard()" style="font-size:19px;margin-bottom:12px">🃏 次のカードをめくる（残り'+st.deck.length+'枚）</button>';
    }
    h+='<div class="card"><h2>📜 レースログ</h2><div class="log" id="log">'+
      st.log.map(esc).join('<br>')+'</div></div>';
@@ -845,6 +845,8 @@ function render(){
    h+='</div>';
  }
  var oldPos={};document.querySelectorAll('.pawn').forEach(function(el){var r=el.getBoundingClientRect();oldPos[el.dataset.m]={x:r.left,y:r.top};});
+ var oldLane=prevLane;prevLane={};
+ if(S&&S.race)S.race.ms.forEach(function(m,i){prevLane[i]=m.lane;});
  app.innerHTML=h;
  if(S&&(S.phase==='race'||S.phase==='settle')&&S.race){
    S.race.ms.forEach(function(m,i){
@@ -855,7 +857,7 @@ function render(){
        else if(m.pos>=13)cutinQ.push({img:S.sel[i].id+'-run',txt:esc(S.sel[i].name)+' ゴール！',sub:m.place+'着'});
      }});showCutin();}
  document.querySelectorAll('.pawn').forEach(function(el){var o=oldPos[el.dataset.m];if(!o)return;
-   var r=el.getBoundingClientRect();var dx=o.x-r.left,dy=o.y-r.top;
+   var r=el.getBoundingClientRect();var dx=o.x-r.left,dy=(oldLane[el.dataset.m]!==prevLane[el.dataset.m])?o.y-r.top:0;
    if(dx||dy){el.animate([
      {transform:'translate('+dx+'px,'+dy+'px)'},
      {transform:'translate(0px,'+dy+'px)',offset:0.62},
